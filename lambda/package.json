@@ -1,0 +1,10 @@
+{
+  "name": "my-radio",
+  "version": "1.0.0",
+  "description": "Personal Alexa skill that streams your own radio station links",
+  "main": "index.js",
+  "dependencies": {
+    "ask-sdk-core": "^2.14.0",
+    "ask-sdk-model": "^1.86.0"
+  }
+}

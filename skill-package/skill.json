@@ -1,0 +1,31 @@
+{
+  "manifest": {
+    "publishingInformation": {
+      "locales": {
+        "en-GB": {
+          "name": "My Radio",
+          "summary": "Streams my own internet radio stations.",
+          "description": "Personal skill that plays internet radio stream links from a list you control.",
+          "examplePhrases": ["Alexa, open my radio", "Alexa, ask my radio to play Jazz"],
+          "keywords": ["radio"]
+        },
+        "en-US": {
+          "name": "My Radio",
+          "summary": "Streams my own internet radio stations.",
+          "description": "Personal skill that plays internet radio stream links from a list you control.",
+          "examplePhrases": ["Alexa, open my radio", "Alexa, ask my radio to play Jazz"],
+          "keywords": ["radio"]
+        }
+      },
+      "isAvailableWorldwide": false,
+      "distributionCountries": ["GB"],
+      "category": "MUSIC_AND_AUDIO"
+    },
+    "apis": {
+      "custom": {
+        "interfaces": [{ "type": "AUDIO_PLAYER" }]
+      }
+    },
+    "manifestVersion": "1.0"
+  }
+}
