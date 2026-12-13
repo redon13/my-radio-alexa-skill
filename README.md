@@ -8,50 +8,62 @@ Put your own radio stream links in a list, then say:
 - **"Alexa, stop"** / **"Alexa, pause"** / **"Alexa, resume"**
 - **"Alexa, ask my radio to list stations"**
 
-The skill stays private, in development mode, on your own Amazon account. It does not need a subscription, publishing or certification. It runs on Amazon's free **Alexa-hosted** tier.
+The skill stays private, in development mode, on your own Amazon account. It does not need a subscription, publishing or certification.
+
+> **Note:** Amazon stopped allowing new *Alexa-hosted* skills on 8 December 2026. This skill therefore runs in your own **AWS Lambda** function. Lambda's free tier covers far more requests than a home radio will ever make, so it costs nothing.
 
 ---
 
-## Setup (about 15 minutes, done once)
+## Setup (about 20 minutes, done once)
 
-### 1. Create the skill
-1. Go to <https://developer.amazon.com/alexa/console/ask> and sign in with the **same Amazon account as your Echo**.
-2. Click **Create Skill**.
+You need two accounts:
+- the **Alexa developer console**, signed in with the same Amazon account as your Echo
+- an **AWS account** for Lambda. Sign up free at <https://aws.amazon.com>. A card is needed at signup, but this skill stays inside the free tier.
+
+### 1. Create the skill (Alexa developer console)
+1. Go to <https://developer.amazon.com/alexa/console/ask> and click **Create Skill**.
    - Name: `My Radio`
    - Primary locale: **English (UK)**. It must match your Echo's language.
    - Type: **Other** → **Custom** model
-   - Hosting: **Alexa-hosted (Node.js)**, region **EU (Ireland)**
+   - Hosting: **Provision your own**
    - Template: **Start from Scratch**
-3. Wait about a minute while it builds.
+2. Once it's created, copy the **Skill ID**. It starts with `amzn1.ask.skill.` and is shown at **Build** → **Endpoint**, or under **Copy Skill ID** on the skills list.
 
-### 2. Paste the voice model
+*(You can reuse an existing skill such as "Online radio" instead. Its voice model and endpoint will be replaced in the steps below.)*
+
+### 2. Create the Lambda function (AWS console)
+1. Download [`dist/my-radio-lambda.zip`](dist/my-radio-lambda.zip) from this repo: open it on GitHub, then click **Download raw file**.
+2. Go to <https://console.aws.amazon.com/lambda>. **In the top-right corner, set the region to Europe (Ireland) eu-west-1.**
+3. Click **Create function** → **Author from scratch**.
+   - Function name: `my-radio`
+   - Runtime: **Node.js 22.x** or newer
+   - Click **Create function**.
+4. On the **Code** tab, click **Upload from** → **.zip file**, choose `my-radio-lambda.zip` and click **Save**.
+5. Click **Add trigger** → choose **Alexa** → **Alexa Skills Kit**. Keep **Skill ID verification** on and paste your Skill ID. Click **Add**.
+6. Copy the **Function ARN** from the top of the page. It looks like `arn:aws:lambda:eu-west-1:123456789012:function:my-radio`.
+
+### 3. Connect the skill to Lambda (Alexa developer console)
+1. Open **Build** → **Endpoint**, choose **AWS Lambda ARN**, paste the ARN into **Default Region**, and click **Save**.
+
+### 4. Paste the voice model
 1. Open **Build** → **Interaction Model** → **JSON Editor**.
-2. Replace everything there with the contents of [`skill-package/interactionModels/custom/en-GB.json`](skill-package/interactionModels/custom/en-GB.json).
-3. Click **Save**, then **Build skill**.
+2. Replace everything there with the contents of [`skill-package/interactionModels/custom/en-GB.json`](skill-package/interactionModels/custom/en-GB.json) and click **Save**.
 
-### 3. Turn on audio playback
-1. Open **Build** → **Interfaces**.
-2. Switch on **Audio Player**.
-3. Click **Save**, then **Build skill** again.
+### 5. Turn on audio playback
+1. Open **Build** → **Interfaces**, switch on **Audio Player**, and click **Save**.
+2. Click **Build skill** and wait for it to finish.
 
-### 4. Paste the code
-1. Open the **Code** tab.
-2. Replace `index.js` with [`lambda/index.js`](lambda/index.js).
-3. Replace `package.json` with [`lambda/package.json`](lambda/package.json).
-4. Create a new file `lambda/stations.js` from [`lambda/stations.js`](lambda/stations.js) and **put your own stations in it**.
-5. Click **Save**, then **Deploy**.
-
-### 5. Enable it on your Echo
+### 6. Enable it on your Echo
 1. Open the **Test** tab.
 2. Change "Skill testing is enabled in" from *Off* to **Development**.
 
-Your Echo devices on the same account can now use it. Try **"Alexa, open my radio"**.
+Your Echo devices on the same account can now use it. Try **"Alexa, open my radio"**. You can also type `open my radio` in the Test tab to check it.
 
 ---
 
 ## Adding or changing stations
 
-Edit `lambda/stations.js` on the **Code** tab, then click **Deploy**:
+In the AWS Lambda console, open the `my-radio` function → **Code** tab. Click `stations.js` in the file list, edit it, then click **Deploy**:
 
 ```js
 module.exports = [
@@ -87,6 +99,7 @@ Alexa sends "play …" phrases to music services first. That means "Alexa, play 
 
 | Problem | Fix |
 |---|---|
-| Alexa says "Playing…" but nothing plays | The stream is probably `http://`, or its HTTPS certificate is invalid. Try another URL. Details appear on the **Code** tab → **CloudWatch Logs** (look for `Playback failed`). |
+| Alexa says "Playing…" but nothing plays | The stream is probably `http://`, or its HTTPS certificate is invalid. Try another URL. Details appear in the Lambda function → **Monitor** → **View CloudWatch logs** (look for `Playback failed`). |
+| "There was a problem with the requested skill's response" | The endpoint ARN or the trigger's Skill ID is wrong, or the Lambda function is in a different region from the ARN. |
 | "I don't know that" / skill not found | Check that the Test tab is set to **Development**, and that the skill locale matches your Echo's language (Alexa app → Device → Language). |
-| Using the ASK CLI instead of the console | This repo uses the standard ASK layout (`skill-package/`, `lambda/`). Copy `en-GB.json` to `en-US.json` if your Echo is set to US English. |
+| Using the ASK CLI instead of the console | This repo uses the standard ASK layout (`skill-package/`, `lambda/`). Copy `en-GB.json` to `en-US.json` if your Echo is set to US English. To rebuild the zip after changing code: `cd lambda && npm ci --omit=dev && zip -r ../dist/my-radio-lambda.zip index.js stations.js package.json node_modules`. |
