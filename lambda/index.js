@@ -1,4 +1,5 @@
 const Alexa = require('ask-sdk-core');
+const { SkillRequestSignatureVerifier, TimestampVerifier } = require('ask-sdk-express-adapter');
 const STATIONS = require('./stations');
 
 // ---------- helpers ----------
@@ -155,7 +156,7 @@ const ErrorHandler = {
   },
 };
 
-exports.handler = Alexa.SkillBuilders.custom()
+const builder = Alexa.SkillBuilders.custom()
   .addRequestHandlers(
     LaunchHandler,
     PlayStationHandler,
@@ -171,5 +172,39 @@ exports.handler = Alexa.SkillBuilders.custom()
     SessionEndedHandler,
     ExceptionEncounteredHandler
   )
-  .addErrorHandlers(ErrorHandler)
-  .lambda();
+  .addErrorHandlers(ErrorHandler);
+
+// Optional but recommended: set the Lambda environment variable SKILL_ID to your
+// skill's ID (amzn1.ask.skill....) so only your skill is answered.
+if (process.env.SKILL_ID) builder.withSkillId(process.env.SKILL_ID);
+const skill = builder.create();
+
+// ---------- entry point ----------
+// Works two ways:
+//  1. Lambda "Function URL" (HTTPS endpoint): used when your AWS account can't use an
+//     Alexa-supported region. The request signature is checked so only Amazon can call it.
+//  2. Direct "AWS Lambda ARN" endpoint with an Alexa Skills Kit trigger.
+exports.handler = async (event, context) => {
+  const isHttp = event && event.requestContext && event.requestContext.http;
+  if (!isHttp) return skill.invoke(event, context);
+
+  if (event.requestContext.http.method !== 'POST') {
+    return { statusCode: 200, headers: { 'Content-Type': 'text/plain' }, body: 'My Radio skill is running.' };
+  }
+
+  const body = event.isBase64Encoded ? Buffer.from(event.body || '', 'base64').toString('utf8') : event.body || '';
+  try {
+    await new SkillRequestSignatureVerifier().verify(body, event.headers || {});
+    await new TimestampVerifier().verify(body);
+  } catch (err) {
+    console.log('Rejected request:', err.message);
+    return { statusCode: 400, body: 'Bad request' };
+  }
+
+  const response = await skill.invoke(JSON.parse(body), context);
+  return {
+    statusCode: 200,
+    headers: { 'Content-Type': 'application/json;charset=UTF-8' },
+    body: JSON.stringify(response),
+  };
+};

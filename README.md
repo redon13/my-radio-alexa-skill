@@ -32,18 +32,27 @@ You need two accounts:
 *(You can reuse an existing skill such as "Online radio" instead. Its voice model and endpoint will be replaced in the steps below.)*
 
 ### 2. Create the Lambda function (AWS console)
-1. Download [`dist/my-radio-lambda.zip`](dist/my-radio-lambda.zip) from this repo: open it on GitHub, then click **Download raw file**.
-2. Go to <https://console.aws.amazon.com/lambda>. **In the top-right corner, set the region to Europe (Ireland) eu-west-1.**
+1. Download [`dist/my-radio-lambda.zip`](dist/my-radio-lambda.zip) from this repo: open it on GitHub, then click the download icon.
+2. Go to <https://console.aws.amazon.com/lambda>, using the region your account allows (for example **Europe (Stockholm)** on the AWS Free plan).
 3. Click **Create function** → **Author from scratch**.
    - Function name: `my-radio`
-   - Runtime: **Node.js 22.x** or newer
+   - Runtime: the newest **Node.js** offered
+   - Expand **Additional settings** and turn on the **HTTP(S) endpoint / Function URL** with auth type **NONE**. The skill checks Amazon's signature on every request itself, so only Alexa can use it.
    - Click **Create function**.
 4. On the **Code** tab, click **Upload from** → **.zip file**, choose `my-radio-lambda.zip` and click **Save**.
-5. Click **Add trigger** → choose **Alexa** → **Alexa Skills Kit**. Keep **Skill ID verification** on and paste your Skill ID. Click **Add**.
-6. Copy the **Function ARN** from the top of the page. It looks like `arn:aws:lambda:eu-west-1:123456789012:function:my-radio`.
+5. Copy the **Function URL**. It looks like `https://abc123....lambda-url.eu-north-1.on.aws/`. Opening it in a browser should say *My Radio skill is running.*
+6. *(Recommended)* Go to **Configuration** → **Environment variables** and add `SKILL_ID` = your Skill ID. The function then answers only your skill.
 
 ### 3. Connect the skill to Lambda (Alexa developer console)
-1. Open **Build** → **Endpoint**, choose **AWS Lambda ARN**, paste the ARN into **Default Region**, and click **Save**.
+1. Open **Build** → **Endpoint** and choose **HTTPS**.
+2. Paste the Function URL into **Default Region**.
+3. For the certificate, choose **"My development endpoint is a sub-domain of a domain that has a wildcard certificate from a certificate authority"**.
+4. Click **Save**.
+
+<details><summary>Alternative: direct Lambda connection (only in Ireland, N. Virginia, Oregon or Tokyo)</summary>
+
+If your AWS account can use **Europe (Ireland) eu-west-1** (Paid plan with advanced features), you can skip the Function URL. Instead, click **Add trigger** → **Alexa** → **Alexa Skills Kit** with your Skill ID. Then in the Alexa console, choose **Endpoint** → **AWS Lambda ARN** and paste the function's ARN.
+</details>
 
 ### 4. Paste the voice model
 1. Open **Build** → **Interaction Model** → **JSON Editor**.
@@ -100,6 +109,6 @@ Alexa sends "play …" phrases to music services first. That means "Alexa, play 
 | Problem | Fix |
 |---|---|
 | Alexa says "Playing…" but nothing plays | The stream is probably `http://`, or its HTTPS certificate is invalid. Try another URL. Details appear in the Lambda function → **Monitor** → **View CloudWatch logs** (look for `Playback failed`). |
-| "There was a problem with the requested skill's response" | The endpoint ARN or the trigger's Skill ID is wrong, or the Lambda function is in a different region from the ARN. |
+| "There was a problem with the requested skill's response" | Check that the endpoint URL is right and that the certificate option is set as in step 3. If you set `SKILL_ID`, check it matches. Rejected calls are logged as `Rejected request` in CloudWatch. |
 | "I don't know that" / skill not found | Check that the Test tab is set to **Development**, and that the skill locale matches your Echo's language (Alexa app → Device → Language). |
 | Using the ASK CLI instead of the console | This repo uses the standard ASK layout (`skill-package/`, `lambda/`). Copy `en-GB.json` to `en-US.json` if your Echo is set to US English. To rebuild the zip after changing code: `cd lambda && npm ci --omit=dev && zip -r ../dist/my-radio-lambda.zip index.js stations.js package.json node_modules`. |
