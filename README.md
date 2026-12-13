@@ -55,6 +55,7 @@ Edit `lambda/stations.js` on the **Code** tab, then click **Deploy**:
 
 ```js
 module.exports = [
+  { name: 'Best FM',        url: 'https://www.bestfmdebrecen.hu/fm95.m3u' },
   { name: 'Radio Paradise', url: 'https://stream.radioparadise.com/mp3-192' },
   { name: 'Jazz',           url: 'https://jazz-wr04.ice.infomaniak.ch/jazz-wr04-128.mp3' },
   { name: 'My Station',     url: 'https://example.com/stream.mp3' },

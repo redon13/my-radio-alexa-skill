@@ -10,6 +10,10 @@
 // ============================================================
 module.exports = [
   {
+    name: 'Best FM',
+    url: 'https://www.bestfmdebrecen.hu/fm95.m3u',
+  },
+  {
     name: 'Radio Paradise',
     url: 'https://stream.radioparadise.com/mp3-192',
   },
