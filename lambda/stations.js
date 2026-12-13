@@ -7,6 +7,9 @@
 //   - It MUST start with https://  (Alexa refuses plain http)
 //   - MP3, AAC, HLS (.m3u8), .m3u and .pls links all work
 //   - Tip: find working https links at https://www.radio-browser.info
+//   - Optional backup: add  backup: 'https://...'  to a station. If the main
+//     link fails, the skill switches to the backup automatically.
+//     (For several, use  backups: ['https://...', 'https://...'] )
 // ============================================================
 module.exports = [
   {
@@ -23,4 +26,6 @@ module.exports = [
   },
   // Add more like this:
   // { name: 'My Station', url: 'https://example.com/stream.mp3' },
+  // With a backup link:
+  // { name: 'My Station', url: 'https://example.com/stream.mp3', backup: 'https://other.example.com/stream.mp3' },
 ];

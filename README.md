@@ -85,6 +85,7 @@ module.exports = [
 ```
 
 - The **first** station is the default.
+- **Backup links (optional):** add `backup: 'https://...'` to a station, for example `{ name: 'Best FM', url: 'https://.../fm95.m3u', backup: 'https://.../other-stream.mp3' },`. If the main link fails, the skill switches to the backup automatically. For several, use `backups: ['https://...', 'https://...']`.
 - URLs **must be `https://`**. Alexa will not play plain `http://` streams.
 - MP3, AAC, HLS (`.m3u8`), `.m3u` and `.pls` streams work.
 - You can look up stream URLs at <https://www.radio-browser.info>.

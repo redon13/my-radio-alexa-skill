@@ -5,10 +5,20 @@ const STATIONS = require('./stations');
 // ---------- helpers ----------
 const TOKEN_PREFIX = 'station-';
 
+// Token format: "station-<station index>-<link index>" (link 0 = url, 1+ = backups)
+function parseToken(token) {
+  const [i, u] = String(token || '').replace(TOKEN_PREFIX, '').split('-').map((n) => parseInt(n, 10));
+  const index = Number.isInteger(i) && i >= 0 && i < STATIONS.length ? i : 0;
+  return { index, link: Number.isInteger(u) && u >= 0 ? u : 0 };
+}
+
 function currentIndex(handlerInput) {
-  const token = handlerInput.requestEnvelope.context?.AudioPlayer?.token || '';
-  const i = parseInt(token.replace(TOKEN_PREFIX, ''), 10);
-  return Number.isInteger(i) && i >= 0 && i < STATIONS.length ? i : 0;
+  return parseToken(handlerInput.requestEnvelope.context?.AudioPlayer?.token).index;
+}
+
+// All stream links of a station: main url first, then backup / backups.
+function linksOf(station) {
+  return [station.url, station.backup, ...(station.backups || [])].filter(Boolean);
 }
 
 function findStation(spoken) {
@@ -20,12 +30,12 @@ function findStation(spoken) {
   return i;
 }
 
-function play(handlerInput, index, { speak = true } = {}) {
+function play(handlerInput, index, { speak = true, link = 0 } = {}) {
   const station = STATIONS[index];
   const rb = handlerInput.responseBuilder;
   if (speak) rb.speak(`Playing ${station.name}.`);
   return rb
-    .addAudioPlayerPlayDirective('REPLACE_ALL', station.url, `${TOKEN_PREFIX}${index}`, 0, null, {
+    .addAudioPlayerPlayDirective('REPLACE_ALL', linksOf(station)[link], `${TOKEN_PREFIX}${index}-${link}`, 0, null, {
       title: station.name,
       subtitle: 'My Radio',
     })
@@ -129,7 +139,13 @@ const AudioPlayerEventHandler = {
   canHandle: (h) => Alexa.getRequestType(h.requestEnvelope).startsWith('AudioPlayer.'),
   handle(h) {
     if (Alexa.getRequestType(h.requestEnvelope) === 'AudioPlayer.PlaybackFailed') {
-      console.log('Playback failed:', JSON.stringify(h.requestEnvelope.request.error));
+      const { index, link } = parseToken(h.requestEnvelope.request.token);
+      console.log(`Playback failed: ${STATIONS[index].name} link ${link + 1}:`, JSON.stringify(h.requestEnvelope.request.error));
+      // Try the station's next backup link, if it has one
+      if (link + 1 < linksOf(STATIONS[index]).length) {
+        console.log(`Switching ${STATIONS[index].name} to backup link ${link + 2}`);
+        return play(h, index, { speak: false, link: link + 1 });
+      }
     }
     return h.responseBuilder.getResponse();
   },
