@@ -41,7 +41,8 @@ You need two accounts:
    - Click **Create function**.
 4. On the **Code** tab, click **Upload from** → **.zip file**, choose `my-radio-lambda.zip` and click **Save**.
 5. Copy the **Function URL**. It looks like `https://abc123....lambda-url.eu-north-1.on.aws/`. Opening it in a browser should say *My Radio skill is running.*
-6. *(Recommended)* Go to **Configuration** → **Environment variables** and add `SKILL_ID` = your Skill ID. The function then answers only your skill.
+6. Go to **Configuration** → **General configuration** → **Edit** and set **Timeout** to `10` seconds (the default 3 s can be too short on the first request). Click **Save**.
+7. *(Recommended)* Go to **Configuration** → **Environment variables** and add `SKILL_ID` = your Skill ID. The function then answers only your skill.
 
 ### 3. Connect the skill to Lambda (Alexa developer console)
 1. Open **Build** → **Endpoint** and choose **HTTPS**.

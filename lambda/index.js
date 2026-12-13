@@ -1,5 +1,5 @@
 const Alexa = require('ask-sdk-core');
-const { SkillRequestSignatureVerifier, TimestampVerifier } = require('ask-sdk-express-adapter');
+const { verifyAlexaRequest } = require('./verify');
 const STATIONS = require('./stations');
 
 // ---------- helpers ----------
@@ -194,8 +194,7 @@ exports.handler = async (event, context) => {
 
   const body = event.isBase64Encoded ? Buffer.from(event.body || '', 'base64').toString('utf8') : event.body || '';
   try {
-    await new SkillRequestSignatureVerifier().verify(body, event.headers || {});
-    await new TimestampVerifier().verify(body);
+    await verifyAlexaRequest(body, event.headers || {});
   } catch (err) {
     console.log('Rejected request:', err.message);
     return { statusCode: 400, body: 'Bad request' };
